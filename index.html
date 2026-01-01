@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Glassmorphism Weather Dashboard</title>
+<style>
+:root{
+  --glass-bg: rgba(255,255,255,0.18);
+  --glass-border: rgba(255,255,255,0.35);
+  --blur: 18px;
+  --accent:#38bdf8;
+  --text:#f8fafc;
+}
+*{box-sizing:border-box;font-family:'Segoe UI',sans-serif}
+body{
+  margin:0;
+  min-height:100vh;
+  background:linear-gradient(135deg,#020617,#0f172a,#1e3a8a);
+  color:var(--text);
+}
+.container{
+  max-width:1300px;
+  margin:auto;
+  padding:30px;
+}
+header{
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  flex-wrap:wrap;
+  gap:15px;
+  margin-bottom:35px;
+}
+header h1{font-size:34px;}
+.search{
+  display:flex;
+  gap:12px;
+}
+.search input{
+  padding:14px 16px;
+  border-radius:16px;
+  border:1px solid var(--glass-border);
+  background:var(--glass-bg);
+  backdrop-filter:blur(var(--blur));
+  color:white;
+  outline:none;
+}
+.search button{
+  padding:14px 22px;
+  border-radius:16px;
+  border:none;
+  background:linear-gradient(135deg,var(--accent),#0ea5e9);
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+}
+.dashboard{
+  display:grid;
+  grid-template-columns:2.2fr 1fr;
+  gap:30px;
+}
+.card{
+  background:var(--glass-bg);
+  border:1px solid var(--glass-border);
+  backdrop-filter:blur(var(--blur));
+  border-radius:28px;
+  padding:30px;
+  box-shadow:0 30px 60px rgba(0,0,0,0.45);
+}
+.main-weather{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:25px;
+  align-items:center;
+}
+.temp{
+  font-size:88px;
+  font-weight:700;
+}
+.condition{
+  font-size:22px;
+  opacity:0.8;
+}
+.meta{
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:15px;
+}
+.meta div{
+  background:rgba(255,255,255,0.22);
+  border-radius:18px;
+  padding:18px;
+  text-align:center;
+  font-weight:600;
+}
+.forecast{
+  display:grid;
+  grid-template-columns:repeat(8,1fr);
+  gap:14px;
+  margin-top:25px;
+}
+.forecast div{
+  background:rgba(255,255,255,0.22);
+  border-radius:18px;
+  padding:14px;
+  text-align:center;
+  font-weight:600;
+}
+.side{
+  display:flex;
+  flex-direction:column;
+  gap:25px;
+}
+.side p{
+  cursor:pointer;
+  padding:12px 16px;
+  border-radius:14px;
+  margin:6px 0;
+  background:rgba(255,255,255,0.18);
+}
+.side p:hover{background:rgba(255,255,255,0.3)}
+footer{
+  text-align:center;
+  margin-top:45px;
+  opacity:0.7;
+}
+@media(max-width:950px){
+  .dashboard{grid-template-columns:1fr}
+  .main-weather{grid-template-columns:1fr;text-align:center}
+  .forecast{grid-template-columns:repeat(4,1fr)}
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+<h1>Glass Weather</h1>
+<div class="search">
+<input id="city" placeholder="Search city">
+<button onclick="getWeather()">Search</button>
+</div>
+</header>
+<div class="dashboard">
+<div class="card">
+<h2 id="location">—</h2>
+<div class="main-weather">
+<div>
+<div class="temp" id="temp">--°C</div>
+<div class="condition" id="condition">—</div>
+</div>
+<div class="meta">
+<div> Wind<br><span id="wind">—</span></div>
+<div> Humidity<br><span id="humidity">—</span></div>
+<div> Feels Like<br><span id="feels">—</span></div>
+</div>
+</div>
+<h3>Hourly Forecast</h3>
+<div class="forecast" id="forecast"></div>
+</div>
+<div class="side">
+<div class="card">
+<h3> Favorites</h3>
+<div id="favList"></div>
+</div>
+<div class="card">
+<h3> Popular Cities</h3>
+<p onclick="quick('Karachi')">Karachi</p>
+<p onclick="quick('Lahore')">Lahore</p>
+<p onclick="quick('London')">London</p>
+<p onclick="quick('Tokyo')">Tokyo</p>
+</div>
+</div>
+</div>
+<footer>Made by Muhammad Abdullah || Designed by Pixel Perfect Design</footer>
+</div>
+<script>
+const API_KEY="c32ad183cf87ab60e5a82d52222a6cb0";
+let favorites=JSON.parse(localStorage.getItem('favorites'))||[];
+function renderFavs(){
+  favList.innerHTML='';
+  favorites.forEach(c=>{
+    const p=document.createElement('p');
+    p.textContent=c;
+    p.onclick=()=>quick(c);
+    favList.appendChild(p);
+  });
+}
+async function getWeather(cityName){
+  const c=cityName||city.value;
+  if(!c) return;
+  const r=await fetch(`https://api.openweathermap.org/data/2.5/weather?q=${c}&units=metric&appid=${API_KEY}`);
+  const d=await r.json();
+  location.textContent=d.name+', '+d.sys.country;
+  temp.textContent=Math.round(d.main.temp)+'°C';
+  condition.textContent=d.weather[0].description;
+  wind.textContent=d.wind.speed+' m/s';
+  humidity.textContent=d.main.humidity+'%';
+  feels.textContent=Math.round(d.main.feels_like)+'°C';
+  if(!favorites.includes(c)){favorites.push(c);localStorage.setItem('favorites',JSON.stringify(favorites));renderFavs();}
+  const fr=await fetch(`https://api.openweathermap.org/data/2.5/forecast?q=${c}&units=metric&appid=${API_KEY}`);
+  const fd=await fr.json();
+  forecast.innerHTML='';
+  fd.list.slice(0,8).forEach(h=>{
+    const div=document.createElement('div');
+    div.innerHTML=`${h.dt_txt.slice(11,16)}<br>${Math.round(h.main.temp)}°C`;
+    forecast.appendChild(div);
+  });
+}
+function quick(c){city.value=c;getWeather(c)}
+renderFavs();
+</script>
+</body>
+</html>
